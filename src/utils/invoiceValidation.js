@@ -17,11 +17,6 @@ export const getInitialInvoiceData = (invoiceNumber = 'RA/INV-0001') => {
       invoiceDate: today,
       bookedBy: '',
     },
-    sharedTravel: {
-      destination: '',
-      fromDate: '',
-      toDate: '',
-    },
     passengers: [
       {
         id: createPassengerId(),

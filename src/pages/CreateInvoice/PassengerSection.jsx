@@ -2,14 +2,11 @@ import React from 'react';
 import { Card } from '../../components/common/Card';
 import { Button } from '../../components/common/Button';
 import { FormInput } from '../../components/forms/FormElements';
-import { Copy, Plus, Trash2, UserCheck } from 'lucide-react';
+import { Plus, Trash2, UserCheck } from 'lucide-react';
 
 export const PassengerSection = ({
   passengers,
-  sharedTravel,
   onChangePassenger,
-  onChangeSharedTravel,
-  onApplySharedTravel,
   onAddPassenger,
   onRemovePassenger,
   errors,
@@ -19,41 +16,6 @@ export const PassengerSection = ({
       {errors.passengers && (
         <p className="text-sm text-red-600" role="alert">{errors.passengers}</p>
       )}
-
-      <div className="rounded-lg border border-forest/20 bg-emerald-50/50 p-4 space-y-3">
-        <div>
-          <h3 className="text-sm font-semibold text-slate-800">Shared travel details (optional)</h3>
-          <p className="mt-1 text-xs text-slate-500">
-            Enter common destination and dates, then apply them to all passengers. You can edit any passenger individually afterward.
-          </p>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <FormInput
-            label="Shared Destination"
-            name="sharedDestination"
-            value={sharedTravel.destination}
-            onChange={(e) => onChangeSharedTravel('destination', e.target.value)}
-            placeholder="e.g. Bali, Indonesia"
-          />
-          <FormInput
-            label="Shared From Date"
-            name="sharedFromDate"
-            type="date"
-            value={sharedTravel.fromDate}
-            onChange={(e) => onChangeSharedTravel('fromDate', e.target.value)}
-          />
-          <FormInput
-            label="Shared To Date"
-            name="sharedToDate"
-            type="date"
-            value={sharedTravel.toDate}
-            onChange={(e) => onChangeSharedTravel('toDate', e.target.value)}
-          />
-        </div>
-        <Button type="button" variant="outline" size="sm" icon={Copy} onClick={onApplySharedTravel}>
-          Apply to All Passengers
-        </Button>
-      </div>
 
       <div className="space-y-4">
         {passengers.map((passenger, index) => (

@@ -13,8 +13,6 @@ export const CreateInvoicePage = ({
   onChangeCustomer,
   onChangeInvoice,
   onChangePassenger,
-  onChangeSharedTravel,
-  onApplySharedTravel,
   onAddPassenger,
   onRemovePassenger,
   onClearForm,
@@ -132,13 +130,7 @@ export const CreateInvoicePage = ({
         {/* Passenger & Travel Details */}
         <PassengerSection
           passengers={invoiceData.passengers}
-          sharedTravel={invoiceData.sharedTravel}
           onChangePassenger={handlePassengerChange}
-          onChangeSharedTravel={onChangeSharedTravel}
-          onApplySharedTravel={() => {
-            onApplySharedTravel();
-            clearPassengerErrors();
-          }}
           onAddPassenger={() => {
             onAddPassenger();
             clearPassengerErrors();

@@ -31,6 +31,7 @@ assert(initial.invoice.invoiceNumber === 'RA/INV-0001', 'Initial invoice number 
 assert(Boolean(initial.invoice.invoiceDate), 'Initial invoiceDate defaults to today');
 assert(initial.passengers.length === 1, 'Initial state has one passenger');
 assert(initial.passengers[0].airline === '', 'Passenger airline defaults to optional empty text');
+assert(!('sharedTravel' in initial), 'Initial invoice state has no shared travel details');
 assert(!('bookingDate' in initial.invoice) && !('remarks' in initial.invoice), 'Booking Date and Remarks are absent from invoice data');
 assert(!('particulars' in initial) && !('discount' in initial), 'Removed financial controls are not part of invoice state');
 
@@ -74,17 +75,17 @@ assert(
   'Rejects invalid customer email'
 );
 
-// Test 1.4: Multiple passengers support shared and individual travel plans
+// Test 1.4: Multiple passengers retain individual travel details
 const threePassengerData = {
   ...validData,
   passengers: [
     { id: 'one', passengerName: 'Passenger One', destination: 'Bali', fromDate: '2026-12-01', toDate: '2026-12-10' },
-    { id: 'two', passengerName: 'Passenger Two', destination: 'Bali', fromDate: '2026-12-01', toDate: '2026-12-10', amount: '249.95' },
+    { id: 'two', passengerName: 'Passenger Two', destination: 'Paris', fromDate: '2026-12-12', toDate: '2026-12-19', amount: '249.95' },
     { id: 'three', passengerName: 'Passenger Three', destination: 'Tokyo', fromDate: '2027-01-02', toDate: '2027-01-08', amount: '500.05' },
   ],
 };
 threePassengerData.passengers[0].amount = '1000.10';
-assert(validateInvoiceData(threePassengerData).isValid, 'Three passengers with shared and individual travel details pass');
+assert(validateInvoiceData(threePassengerData).isValid, 'Three passengers with individual travel details pass');
 assert(calculatePassengerTotal(threePassengerData.passengers) === 1750.1, 'Multiple passenger amounts total correctly to two decimal places');
 
 const invalidAmountData = {

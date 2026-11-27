@@ -16,11 +16,6 @@ const getScenarioInvoice = (scenario, invoiceNumber) => {
   };
 
   if (scenario === 'multi') {
-    const sharedTravel = {
-      destination: 'Bali, Indonesia',
-      fromDate: '2026-12-01',
-      toDate: '2026-12-22',
-    };
     return {
       ...invoiceData,
       customer: commonCustomer,
@@ -30,13 +25,14 @@ const getScenarioInvoice = (scenario, invoiceNumber) => {
         invoiceDate: '2026-11-26',
         ...commonBooking,
       },
-      sharedTravel,
       passengers: Array.from({ length: 18 }, (_, index) => ({
         id: `sample-passenger-${index + 1}`,
         passengerName: index === 0 ? 'K R GANDHI' : `DELEGATE ${String(index + 1).padStart(2, '0')}`,
+        destination: 'Bali, Indonesia',
+        fromDate: '2026-12-01',
+        toDate: '2026-12-22',
         airline: index % 2 === 0 ? 'Emirates' : 'Qatar Airways',
         amount: (1200 + index * 75).toFixed(2),
-        ...sharedTravel,
       })),
     };
   }
@@ -100,11 +96,6 @@ const getScenarioInvoice = (scenario, invoiceNumber) => {
       invoiceDate: '2026-11-26',
       ...commonBooking,
     },
-    sharedTravel: {
-      destination: passenger.destination,
-      fromDate: passenger.fromDate,
-      toDate: passenger.toDate,
-    },
     passengers,
   };
 };
@@ -145,29 +136,20 @@ function App() {
     }));
   };
 
-  const handleSharedTravelChange = (field, value) => {
-    setInvoiceData((prev) => ({
-      ...prev,
-      sharedTravel: { ...prev.sharedTravel, [field]: value },
-    }));
-  };
-
-  const handleApplySharedTravel = () => {
-    setInvoiceData((prev) => ({
-      ...prev,
-      passengers: prev.passengers.map((passenger) => ({
-        ...passenger,
-        ...prev.sharedTravel,
-      })),
-    }));
-  };
-
   const handleAddPassenger = () => {
     setInvoiceData((prev) => ({
       ...prev,
       passengers: [
         ...prev.passengers,
-        { id: createPassengerId(), passengerName: '', airline: '', amount: '', ...prev.sharedTravel },
+        {
+          id: createPassengerId(),
+          passengerName: '',
+          destination: '',
+          airline: '',
+          fromDate: '',
+          toDate: '',
+          amount: '',
+        },
       ],
     }));
   };
@@ -191,8 +173,6 @@ function App() {
           onChangeCustomer={handleCustomerChange}
           onChangeInvoice={handleInvoiceChange}
           onChangePassenger={handlePassengerChange}
-          onChangeSharedTravel={handleSharedTravelChange}
-          onApplySharedTravel={handleApplySharedTravel}
           onAddPassenger={handleAddPassenger}
           onRemovePassenger={handleRemovePassenger}
           onClearForm={handleClearForm}
