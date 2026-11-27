@@ -5,7 +5,6 @@ import { Button } from '../../components/common/Button';
 import { CustomerInfoSection } from './CustomerInfoSection';
 import { InvoiceDetailsSection } from './InvoiceDetailsSection';
 import { PassengerSection } from './PassengerSection';
-import { ParticularsSection } from './ParticularsSection';
 import { validateInvoiceData } from '../../utils/invoiceValidation';
 import { FileSpreadsheet, RotateCcw, Eye, AlertCircle } from 'lucide-react';
 
@@ -14,10 +13,10 @@ export const CreateInvoicePage = ({
   onChangeCustomer,
   onChangeInvoice,
   onChangePassenger,
-  onAddParticular,
-  onRemoveParticular,
-  onChangeParticular,
-  onChangeDiscount,
+  onChangeSharedTravel,
+  onApplySharedTravel,
+  onAddPassenger,
+  onRemovePassenger,
   onClearForm,
   onPreview,
 }) => {
@@ -38,7 +37,7 @@ export const CreateInvoicePage = ({
 
   const handleClearClick = () => {
     const confirmed = window.confirm(
-      'Are you sure you want to clear the current invoice form? All entered customer, booking, passenger, particulars, and discount details will be reset.'
+      'Are you sure you want to clear the current invoice form? All entered customer, booking, and passenger details will be reset.'
     );
     if (confirmed) {
       setErrors({});
@@ -69,34 +68,18 @@ export const CreateInvoicePage = ({
     }
   };
 
-  const handlePassengerChange = (field, value) => {
-    onChangePassenger(field, value);
-    if (hasAttemptedSubmit && errors[`passenger.${field}`]) {
-      setErrors((prev) => {
-        const next = { ...prev };
-        delete next[`passenger.${field}`];
-        return next;
-      });
-    }
+  const clearPassengerErrors = () => {
+    setErrors((prev) => Object.fromEntries(
+      Object.entries(prev).filter(([key]) => key !== 'passengers' && !key.startsWith('passengers.'))
+    ));
   };
 
-  const handleParticularChange = (index, field, value) => {
-    onChangeParticular(index, field, value);
-    if (hasAttemptedSubmit && errors[`particulars.${index}.${field}`]) {
+  const handlePassengerChange = (index, field, value) => {
+    onChangePassenger(index, field, value);
+    if (hasAttemptedSubmit && errors[`passengers.${index}.${field}`]) {
       setErrors((prev) => {
         const next = { ...prev };
-        delete next[`particulars.${index}.${field}`];
-        return next;
-      });
-    }
-  };
-
-  const handleDiscountChange = (field, value) => {
-    onChangeDiscount(field, value);
-    if (hasAttemptedSubmit && errors['discount']) {
-      setErrors((prev) => {
-        const next = { ...prev };
-        delete next['discount'];
+        delete next[`passengers.${index}.${field}`];
         return next;
       });
     }
@@ -108,7 +91,7 @@ export const CreateInvoicePage = ({
     <div>
       <Header
         title="Create Invoice"
-        subtitle="Enter customer, booking, passenger, service particulars, and optional discounts."
+        subtitle="Enter customer, booking, and passenger travel information."
         icon={FileSpreadsheet}
       />
       <DemonstrationNotice />
@@ -148,19 +131,22 @@ export const CreateInvoicePage = ({
 
         {/* Passenger & Travel Details */}
         <PassengerSection
-          passenger={invoiceData.passenger}
-          onChange={handlePassengerChange}
-          errors={errors}
-        />
-
-        {/* Service & Charge Particulars with Discount */}
-        <ParticularsSection
-          particulars={invoiceData.particulars}
-          onAddParticular={onAddParticular}
-          onRemoveParticular={onRemoveParticular}
-          onChangeParticular={handleParticularChange}
-          discount={invoiceData.discount}
-          onChangeDiscount={handleDiscountChange}
+          passengers={invoiceData.passengers}
+          sharedTravel={invoiceData.sharedTravel}
+          onChangePassenger={handlePassengerChange}
+          onChangeSharedTravel={onChangeSharedTravel}
+          onApplySharedTravel={() => {
+            onApplySharedTravel();
+            clearPassengerErrors();
+          }}
+          onAddPassenger={() => {
+            onAddPassenger();
+            clearPassengerErrors();
+          }}
+          onRemovePassenger={(index) => {
+            onRemovePassenger(index);
+            clearPassengerErrors();
+          }}
           errors={errors}
         />
 

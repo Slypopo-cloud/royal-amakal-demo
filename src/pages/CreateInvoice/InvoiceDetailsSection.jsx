@@ -27,31 +27,13 @@ export const InvoiceDetailsSection = ({ invoice, onChange, errors }) => {
             error={errors['invoice.invoiceDate']}
           />
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <FormInput
-            label="Booked By"
-            name="bookedBy"
-            value={invoice.bookedBy}
-            onChange={(e) => onChange('bookedBy', e.target.value)}
-            placeholder="e.g. Staff Name / Agent"
-            error={errors['invoice.bookedBy']}
-          />
-          <FormInput
-            label="Booking Date"
-            name="bookingDate"
-            type="date"
-            value={invoice.bookingDate}
-            onChange={(e) => onChange('bookingDate', e.target.value)}
-            error={errors['invoice.bookingDate']}
-          />
-        </div>
         <FormInput
-          label="Remarks"
-          name="remarks"
-          value={invoice.remarks}
-          onChange={(e) => onChange('remarks', e.target.value)}
-          placeholder="e.g. BALI PACKAGE / DUBAI EXPERIENCE"
-          error={errors['invoice.remarks']}
+          label="Booked By"
+          name="bookedBy"
+          value={invoice.bookedBy}
+          onChange={(e) => onChange('bookedBy', e.target.value)}
+          placeholder="e.g. Staff Name / Agent"
+          error={errors['invoice.bookedBy']}
         />
       </div>
     </Card>

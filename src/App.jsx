@@ -2,252 +2,199 @@ import React, { useState } from 'react';
 import { MainLayout } from './components/layout/MainLayout';
 import { CreateInvoicePage } from './pages/CreateInvoice/CreateInvoicePage';
 import { InvoicePreviewPage } from './pages/InvoicePreview/InvoicePreviewPage';
-import { getInitialInvoiceData } from './utils/invoiceValidation';
+import { createPassengerId, getInitialInvoiceData } from './utils/invoiceValidation';
+
+const getScenarioInvoice = (scenario, invoiceNumber) => {
+  const invoiceData = getInitialInvoiceData(invoiceNumber);
+  const commonCustomer = {
+    buyerName: 'KKG Consultants Ghana Limited',
+    address: 'Plot 18, Block B, Commercial Area, Adum, Kumasi',
+    email: 'corporate@kkgconsult.com',
+  };
+  const commonBooking = {
+    bookedBy: 'SHRUTI',
+  };
+
+  if (scenario === 'multi') {
+    const sharedTravel = {
+      destination: 'Bali, Indonesia',
+      fromDate: '2026-12-01',
+      toDate: '2026-12-22',
+    };
+    return {
+      ...invoiceData,
+      customer: commonCustomer,
+      invoice: {
+        ...invoiceData.invoice,
+        invoiceNumber: 'RA/INV-0002',
+        invoiceDate: '2026-11-26',
+        ...commonBooking,
+      },
+      sharedTravel,
+      passengers: Array.from({ length: 18 }, (_, index) => ({
+        id: `sample-passenger-${index + 1}`,
+        passengerName: index === 0 ? 'K R GANDHI' : `DELEGATE ${String(index + 1).padStart(2, '0')}`,
+        airline: index % 2 === 0 ? 'Emirates' : 'Qatar Airways',
+        amount: (1200 + index * 75).toFixed(2),
+        ...sharedTravel,
+      })),
+    };
+  }
+
+  const scenarioPassengers = {
+    item1: [{
+      passengerName: 'DR. KWAME ANSAH',
+      destination: 'London, United Kingdom',
+      fromDate: '2026-12-05',
+      toDate: '2026-12-18',
+      amount: '6800.00',
+      airline: 'British Airways',
+    }],
+    item5: [
+      { passengerName: 'MR. KOFI ADOM', destination: 'Dubai, United Arab Emirates', airline: 'Emirates', fromDate: '2026-12-10', toDate: '2026-12-17', amount: '5200.00' },
+      { passengerName: 'ASSOCIATE 1', destination: 'Dubai, United Arab Emirates', airline: 'Qatar Airways', fromDate: '2026-12-10', toDate: '2026-12-17', amount: '3100.00' },
+      { passengerName: 'ASSOCIATE 2', destination: 'Abu Dhabi, United Arab Emirates', airline: '', fromDate: '2026-12-11', toDate: '2026-12-17', amount: '850.00' },
+      { passengerName: 'ASSOCIATE 3', destination: 'Dubai, United Arab Emirates', airline: 'Emirates', fromDate: '2026-12-10', toDate: '2026-12-17', amount: '650.00' },
+      { passengerName: 'ASSOCIATE 4', destination: 'Dubai, United Arab Emirates', airline: 'Qatar Airways', fromDate: '2026-12-10', toDate: '2026-12-17', amount: '450.00' },
+    ],
+    short: [{
+      passengerName: 'K R GANDHI',
+      destination: 'Bali, Indonesia',
+      fromDate: '2026-12-01',
+      toDate: '2026-12-15',
+      amount: '2300.00',
+      airline: 'Emirates',
+    }],
+    item2: [{
+      passengerName: 'K R GANDHI',
+      destination: 'Bali, Indonesia',
+      fromDate: '2026-12-01',
+      toDate: '2026-12-15',
+      amount: '2300.00',
+      airline: '',
+    }],
+  };
+  const passenger = scenarioPassengers[scenario]?.[0];
+  if (!passenger) return invoiceData;
+
+  const invoiceNumbers = { item1: 'RA/INV-0003', item5: 'RA/INV-0004' };
+  const passengers = scenarioPassengers[scenario].map((item) => ({
+    id: createPassengerId(),
+    ...item,
+  }));
+
+  return {
+    ...invoiceData,
+    customer: {
+      ...commonCustomer,
+      buyerName: scenario === 'item1' ? 'Dr. Kwame Ansah' : scenario === 'item5' ? 'Adom Enterprise Ghana Ltd' : commonCustomer.buyerName,
+      address: scenario === 'item1'
+        ? 'Ridge Residential Area, Kumasi, Ghana'
+        : scenario === 'item5'
+          ? 'Plot 4, Industrial Area, Adum, Kumasi'
+          : commonCustomer.address,
+    },
+    invoice: {
+      ...invoiceData.invoice,
+      invoiceNumber: invoiceNumbers[scenario] || invoiceNumber,
+      invoiceDate: '2026-11-26',
+      ...commonBooking,
+    },
+    sharedTravel: {
+      destination: passenger.destination,
+      fromDate: passenger.fromDate,
+      toDate: passenger.toDate,
+    },
+    passengers,
+  };
+};
 
 function App() {
   const urlParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
   const requestedScreen = urlParams?.get('screen');
   const scenario = urlParams?.get('scenario');
-
-  // Navigation states: 'create' | 'preview'
-  // Application opens on 'create' by default
   const [currentScreen, setCurrentScreen] = useState(requestedScreen || 'create');
-
-  // Automatic invoice numbering tracking
-  const [invoiceCounter, setInvoiceCounter] = useState(1);
-
-  // Formatted invoice number generator: RA/INV-0001
+  const [invoiceCounter] = useState(1);
   const formatInvoiceNo = (count) => `RA/INV-${String(count).padStart(4, '0')}`;
+  const [invoiceData, setInvoiceData] = useState(() => (
+    scenario
+      ? getScenarioInvoice(scenario, formatInvoiceNo(invoiceCounter))
+      : getInitialInvoiceData(formatInvoiceNo(invoiceCounter))
+  ));
 
-  // Temporary in-memory state for current invoice form
-  const [invoiceData, setInvoiceData] = useState(() => {
-    if (scenario === 'multi') {
-      return {
-        customer: {
-          buyerName: 'KKG Consultants Ghana Limited',
-          address: 'Plot 18, Block B, Commercial Area, Adum, Kumasi\nTel: +233 24 411 2233 | Email: corporate@kkgconsult.com',
-          taxId: 'GH-TIN-88990011',
-        },
-        invoice: {
-          invoiceNumber: 'RA/INV-0002',
-          invoiceDate: '2026-11-26',
-          bookedBy: 'SHRUTI',
-          bookingDate: '2026-11-26',
-          remarks: 'EXTENDED EAST AFRICA & DUBAI CORPORATE DELEGATION',
-        },
-        passenger: {
-          passengerName: 'K R GANDHI & CORPORATE DELEGATION',
-          travelRemarks: 'VIP EXECUTIVE STUDY TOUR & BUSINESS MISSION',
-          fromDate: '2026-12-01',
-          toDate: '2026-12-22',
-        },
-        particulars: [
-          { id: '1', description: 'International Roundtrip Airfares (Accra – Dubai – Bali – Singapore Business Class)', amount: '18500.00' },
-          { id: '2', description: 'VIP Airport Meet, Assist & Fast-Track Protocol Services (Kotoka International Airport)', amount: '1450.00' },
-          { id: '3', description: '5-Star Luxury Resort Oceanfront Suites (Nusa Dua, Bali – 7 Nights with Breakfast)', amount: '12800.00' },
-          { id: '4', description: 'Full Board Executive Dining & Private Culinary Experience for Delegation', amount: '6400.00' },
-          { id: '5', description: 'Ubud Cultural Heritage, Art Villages & Sacred Forest Guided Excursion', amount: '2200.00' },
-          { id: '6', description: 'Mount Batur Sunrise Jeep Expedition & Natural Thermal Springs Tour', amount: '2850.00' },
-          { id: '7', description: 'Private Luxury Catamaran Charter & Snorkeling Excursion at Nusa Penida Island', amount: '3750.00' },
-          { id: '8', description: 'Comprehensive Worldwide Corporate Travel & Emergency Evacuation Insurance', amount: '1950.00' },
-          { id: '9', description: 'Dedicated Executive Mercedes Chauffeur & VIP Coach for Entire Itinerary', amount: '4800.00' },
-          { id: '10', description: 'Dubai Marina Luxury Stopover Hotel Accommodation (3 Nights with Club Lounge Access)', amount: '5900.00' },
-          { id: '11', description: 'Exclusive Desert Conservation Safari & Private Bedouin VIP Gala Dinner', amount: '3100.00' },
-          { id: '12', description: 'Private Yacht Cruise & Cocktails along Dubai Coastline & Palm Jumeirah', amount: '7500.00' },
-          { id: '13', description: 'State-of-the-Art Conference Facility Rental & Audio-Visual Simultaneous Interpretation', amount: '6200.00' },
-          { id: '14', description: 'International Protocol Officers, Translation Services & Official Coordination', amount: '2400.00' },
-        ],
-        discount: { type: 'percentage', value: '5' }
-      };
-    } else if (scenario === 'item1') {
-      return {
-        customer: {
-          buyerName: 'Dr. Kwame Ansah',
-          address: 'Ridge Residential Area, Kumasi, Ghana',
-          taxId: 'GH-TIN-11223344',
-        },
-        invoice: {
-          invoiceNumber: 'RA/INV-0003',
-          invoiceDate: '2026-11-26',
-          bookedBy: 'SHRUTI',
-          bookingDate: '2026-11-26',
-          remarks: 'LONDON MEDICAL CONFERENCE',
-        },
-        passenger: {
-          passengerName: 'DR. KWAME ANSAH',
-          travelRemarks: 'ACCRA - LONDON HEATHROW RETURN FLIGHT',
-          fromDate: '2026-12-05',
-          toDate: '2026-12-18',
-        },
-        particulars: [
-          { id: '1', description: 'British Airways International Roundtrip Airfare (Accra - London Heathrow)', amount: '6800.00' }
-        ],
-        discount: { type: 'fixed', value: '' }
-      };
-    } else if (scenario === 'item5') {
-      return {
-        customer: {
-          buyerName: 'Adom Enterprise Ghana Ltd',
-          address: 'Plot 4, Industrial Area, Adum, Kumasi',
-          taxId: 'GH-TIN-55667788',
-        },
-        invoice: {
-          invoiceNumber: 'RA/INV-0004',
-          invoiceDate: '2026-11-26',
-          bookedBy: 'SHRUTI',
-          bookingDate: '2026-11-26',
-          remarks: 'DUBAI TRADE MISSION & LEISURE',
-        },
-        passenger: {
-          passengerName: 'MR. KOFI ADOM & ASSOCIATE',
-          travelRemarks: '5-ITEM CORPORATE PACKAGE',
-          fromDate: '2026-12-10',
-          toDate: '2026-12-17',
-        },
-        particulars: [
-          { id: '1', description: 'Emirates Airline Economy Return Tickets (Accra – Dubai)', amount: '5200.00' },
-          { id: '2', description: '4-Star Premium Hotel Accommodation (Dubai Downtown – 6 Nights)', amount: '3100.00' },
-          { id: '3', description: 'Desert Safari Excursion with VIP Dune Bashing & BBQ Dinner', amount: '850.00' },
-          { id: '4', description: 'Dubai City Architectural Tour with At The Top Burj Khalifa Tickets', amount: '650.00' },
-          { id: '5', description: 'Comprehensive International Travel Insurance and Airport Protocol', amount: '450.00' },
-        ],
-        discount: { type: 'fixed', value: '250.00' }
-      };
-    } else if (scenario === 'short' || scenario === 'item2') {
-      return {
-        customer: {
-          buyerName: 'KKG Consultants Ghana Limited',
-          address: 'Plot 18, Block B, Commercial Area, Adum, Kumasi',
-          taxId: 'GH-TIN-88990011',
-        },
-        invoice: {
-          invoiceNumber: 'RA/INV-0001',
-          invoiceDate: '2026-11-26',
-          bookedBy: 'SHRUTI',
-          bookingDate: '2026-11-26',
-          remarks: 'BALI HOLIDAY PACKAGE',
-        },
-        passenger: {
-          passengerName: 'K R GANDHI',
-          travelRemarks: 'ALL INCLUSIVE BALI TOUR PACKAGE',
-          fromDate: '2026-12-01',
-          toDate: '2026-12-15',
-        },
-        particulars: [
-          { id: '1', description: 'Package Tour (All Inclusive)', amount: '1500.00' },
-          { id: '2', description: 'Hotel Accommodation & Airport Transfers', amount: '800.00' }
-        ],
-        discount: { type: 'fixed', value: '100.00' }
-      };
-    }
-    return getInitialInvoiceData(formatInvoiceNo(1));
-  });
-
-  const handleNavigate = (screen) => {
-    setCurrentScreen(screen);
-  };
-
-  // Customer info changes
   const handleCustomerChange = (field, value) => {
     setInvoiceData((prev) => ({
       ...prev,
-      customer: {
-        ...prev.customer,
-        [field]: value,
-      },
+      customer: { ...prev.customer, [field]: value },
     }));
   };
 
-  // Invoice & booking info changes
   const handleInvoiceChange = (field, value) => {
     setInvoiceData((prev) => ({
       ...prev,
-      invoice: {
-        ...prev.invoice,
-        [field]: value,
-      },
+      invoice: { ...prev.invoice, [field]: value },
     }));
   };
 
-  // Passenger details changes
-  const handlePassengerChange = (field, value) => {
+  const handlePassengerChange = (index, field, value) => {
     setInvoiceData((prev) => ({
       ...prev,
-      passenger: {
-        ...prev.passenger,
-        [field]: value,
-      },
+      passengers: prev.passengers.map((passenger, passengerIndex) => (
+        passengerIndex === index ? { ...passenger, [field]: value } : passenger
+      )),
     }));
   };
 
-  // Particulars handlers
-  const handleAddParticular = () => {
+  const handleSharedTravelChange = (field, value) => {
     setInvoiceData((prev) => ({
       ...prev,
-      particulars: [
-        ...prev.particulars,
-        {
-          id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()),
-          description: '',
-          amount: '',
-        },
+      sharedTravel: { ...prev.sharedTravel, [field]: value },
+    }));
+  };
+
+  const handleApplySharedTravel = () => {
+    setInvoiceData((prev) => ({
+      ...prev,
+      passengers: prev.passengers.map((passenger) => ({
+        ...passenger,
+        ...prev.sharedTravel,
+      })),
+    }));
+  };
+
+  const handleAddPassenger = () => {
+    setInvoiceData((prev) => ({
+      ...prev,
+      passengers: [
+        ...prev.passengers,
+        { id: createPassengerId(), passengerName: '', airline: '', amount: '', ...prev.sharedTravel },
       ],
     }));
   };
 
-  const handleRemoveParticular = (index) => {
-    setInvoiceData((prev) => {
-      if (prev.particulars.length <= 1) return prev;
-      const updated = prev.particulars.filter((_, i) => i !== index);
-      return {
-        ...prev,
-        particulars: updated,
-      };
-    });
-  };
-
-  const handleChangeParticular = (index, field, value) => {
-    setInvoiceData((prev) => {
-      const updated = [...prev.particulars];
-      updated[index] = {
-        ...updated[index],
-        [field]: value,
-      };
-      return {
-        ...prev,
-        particulars: updated,
-      };
-    });
-  };
-
-  // Discount changes
-  const handleChangeDiscount = (field, value) => {
+  const handleRemovePassenger = (index) => {
     setInvoiceData((prev) => ({
       ...prev,
-      discount: {
-        ...prev.discount,
-        [field]: value,
-      },
+      passengers: prev.passengers.filter((_, passengerIndex) => passengerIndex !== index),
     }));
   };
 
-  // Clear form resets form data and advances or maintains invoice numbering
   const handleClearForm = () => {
     setInvoiceData(getInitialInvoiceData(formatInvoiceNo(invoiceCounter)));
   };
 
   return (
-    <MainLayout currentScreen={currentScreen} onNavigate={handleNavigate}>
+    <MainLayout currentScreen={currentScreen} onNavigate={setCurrentScreen}>
       {currentScreen === 'create' && (
         <CreateInvoicePage
           invoiceData={invoiceData}
           onChangeCustomer={handleCustomerChange}
           onChangeInvoice={handleInvoiceChange}
           onChangePassenger={handlePassengerChange}
-          onAddParticular={handleAddParticular}
-          onRemoveParticular={handleRemoveParticular}
-          onChangeParticular={handleChangeParticular}
-          onChangeDiscount={handleChangeDiscount}
+          onChangeSharedTravel={handleSharedTravelChange}
+          onApplySharedTravel={handleApplySharedTravel}
+          onAddPassenger={handleAddPassenger}
+          onRemovePassenger={handleRemovePassenger}
           onClearForm={handleClearForm}
           onPreview={() => setCurrentScreen('preview')}
         />

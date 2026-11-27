@@ -27,13 +27,14 @@ export const CustomerInfoSection = ({ customer, onChange, errors }) => {
           error={errors['customer.address']}
         />
         <FormInput
-          label="Tax Identification Number (Optional)"
-          name="taxId"
-          value={customer.taxId}
-          onChange={(e) => onChange('taxId', e.target.value)}
-          placeholder="Optional Customer TIN / Tax Reference"
-          helpText="Subject to company confirmation. Keep blank if not applicable."
-          error={errors['customer.taxId']}
+          label="Customer Email Address"
+          name="customerEmail"
+          type="email"
+          value={customer.email}
+          onChange={(e) => onChange('email', e.target.value)}
+          placeholder="e.g. customer@example.com"
+          required
+          error={errors['customer.email']}
         />
       </div>
     </Card>

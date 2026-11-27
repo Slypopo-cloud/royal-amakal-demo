@@ -29,6 +29,15 @@ export const formatCurrency = (val) => {
   });
 };
 
+export const calculatePassengerTotal = (passengers = []) => {
+  const totalCents = passengers.reduce((sum, passenger) => {
+    const amount = Number(passenger.amount);
+    return sum + (Number.isFinite(amount) && amount >= 0 ? Math.round(amount * 100) : 0);
+  }, 0);
+
+  return totalCents / 100;
+};
+
 /**
  * Calculates invoice financials (Subtotal, Discount, Grand Total).
  *

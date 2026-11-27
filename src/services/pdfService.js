@@ -12,6 +12,8 @@ export const generateInvoicePDF = async (element, filename = 'Royal_Amakal_Invoi
     throw new Error('Invoice document element not found.');
   }
 
+  const captureHeight = Math.floor(element.getBoundingClientRect().height);
+
   // Configuration options for html2pdf
   const opt = {
     margin: [0, 0, 0, 0], // Margins handled internally by .a4-document-container
@@ -24,6 +26,7 @@ export const generateInvoicePDF = async (element, filename = 'Royal_Amakal_Invoi
       backgroundColor: '#ffffff',
       scrollY: 0,
       scrollX: 0,
+      height: captureHeight,
     },
     jsPDF: {
       unit: 'mm',
@@ -32,9 +35,9 @@ export const generateInvoicePDF = async (element, filename = 'Royal_Amakal_Invoi
       compress: true,
     },
     pagebreak: {
-      mode: ['avoid-all', 'css', 'legacy'],
+      mode: ['css', 'legacy'],
       before: '.page-break-before',
-      avoid: ['.keep-together', 'tr', '.invoice-bottom-block'],
+      avoid: ['.keep-together', 'tr'],
     },
   };
 

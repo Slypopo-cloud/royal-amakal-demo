@@ -26,11 +26,10 @@
   justify-content: space-between;
 }
 
-/* Full height distribution for single page documents */
+/* Keep short invoices A4-sized without clipping content that needs to flow. */
 .a4-document-container.single-page {
-  height: 297mm;
-  max-height: 297mm;
-  overflow: hidden;
+  height: auto;
+  min-height: 297mm;
 }
 
 /* Allow natural extension across pages for long multi-page invoices */
@@ -96,18 +95,17 @@
   }
 
   .a4-document-container.single-page {
-    height: 295mm !important;
-    max-height: 295mm !important;
+    height: auto !important;
+    min-height: 297mm !important;
     box-sizing: border-box !important;
-    overflow: hidden !important;
-    page-break-inside: avoid !important;
-    page-break-after: avoid !important;
+    overflow: visible !important;
+    page-break-after: auto !important;
   }
 
   .a4-document-container.multi-page {
     display: block !important;
     height: auto !important;
-    min-height: 295mm !important;
+    min-height: 297mm !important;
     overflow: visible !important;
     page-break-after: auto !important;
     box-sizing: border-box !important;
@@ -123,6 +121,11 @@
     height: auto !important;
   }
 
+  .a4-document-container.single-page .table-container {
+    display: flex !important;
+    flex-direction: column !important;
+  }
+
   .a4-document-container.multi-page table {
     display: table !important;
     width: 100% !important;
@@ -130,15 +133,32 @@
     page-break-inside: auto !important;
   }
 
+  .a4-document-container.single-page .passenger-table {
+    display: table !important;
+    width: 100% !important;
+    height: 100% !important;
+    flex: 1 1 auto !important;
+    table-layout: fixed;
+  }
+
+  .a4-document-container.single-page .passenger-table-body {
+    height: 100% !important;
+  }
+
+  .passenger-table tfoot {
+    display: table-row-group !important;
+  }
+
   /* Page break rules for multi-page tables */
   table {
     page-break-inside: auto;
   }
 
-  tr {
+  .passenger-row,
+  .invoice-bottom-block,
+  .keep-together {
     page-break-inside: avoid !important;
     break-inside: avoid !important;
-    page-break-after: auto;
   }
 
   thead {

@@ -1,5 +1,5 @@
 import { validateInvoiceData, getInitialInvoiceData } from './src/utils/invoiceValidation.js';
-import { calculateInvoiceFinancials, formatCurrency } from './src/utils/financialCalculator.js';
+import { calculateInvoiceFinancials, calculatePassengerTotal, formatCurrency } from './src/utils/financialCalculator.js';
 import { amountToWords } from './src/utils/amountInWords.js';
 import { OFFICIAL_COMPANY_INFO } from './src/config/companyDefaults.js';
 
@@ -25,78 +25,101 @@ console.log('================================================================\n'
 // -------------------------------------------------------------
 console.log('SECTION 1: INVOICE FORM & INPUT VALIDATION TESTS');
 
-// Test 1.1: Initial empty state defaults
+// Test 1.1: Initial state defaults
 const initial = getInitialInvoiceData('RA/INV-0001');
 assert(initial.invoice.invoiceNumber === 'RA/INV-0001', 'Initial invoice number matches RA/INV-0001');
 assert(Boolean(initial.invoice.invoiceDate), 'Initial invoiceDate defaults to today');
-assert(initial.particulars.length === 1, 'Initial state has 1 default particular');
-assert(initial.discount.type === 'fixed', 'Initial discount defaults to fixed');
+assert(initial.passengers.length === 1, 'Initial state has one passenger');
+assert(initial.passengers[0].airline === '', 'Passenger airline defaults to optional empty text');
+assert(!('bookingDate' in initial.invoice) && !('remarks' in initial.invoice), 'Booking Date and Remarks are absent from invoice data');
+assert(!('particulars' in initial) && !('discount' in initial), 'Removed financial controls are not part of invoice state');
 
-// Test 1.2: Validation on empty state (must require buyer name, address, passenger name)
+// Test 1.2: Required customer and passenger data
 const resEmpty = validateInvoiceData(initial);
 assert(!resEmpty.isValid, 'Empty initial state is correctly invalid');
 assert(Boolean(resEmpty.errors['customer.buyerName']), 'Errors on missing buyerName');
 assert(Boolean(resEmpty.errors['customer.address']), 'Errors on missing address');
-assert(Boolean(resEmpty.errors['passenger.passengerName']), 'Errors on missing passengerName');
-assert(Boolean(resEmpty.errors['particulars.0.amount']), 'Errors on missing particular amount');
+assert(Boolean(resEmpty.errors['customer.email']), 'Errors on missing customer email');
+assert(Boolean(resEmpty.errors['passengers.0.passengerName']), 'Errors on missing passengerName');
+assert(Boolean(resEmpty.errors['passengers.0.destination']), 'Errors on missing passenger destination');
 
-// Test 1.3: Date Range Validation
-const validDateData = {
-  customer: { buyerName: 'John Mensah', address: 'Adum, Kumasi' },
-  invoice: { invoiceNumber: 'RA/INV-0001', invoiceDate: '2026-11-26' },
-  passenger: { passengerName: 'John Mensah', fromDate: '2026-12-01', toDate: '2026-12-10' },
-  particulars: [{ id: '1', description: 'Flight Ticket', amount: '1200' }],
-  discount: { type: 'fixed', value: '' }
+// Test 1.3: One passenger and email validation
+const validData = getInitialInvoiceData('RA/INV-0001');
+validData.customer = {
+  buyerName: 'John Mensah',
+  address: 'Adum, Kumasi',
+  email: 'john@example.com',
 };
-const resValidDate = validateInvoiceData(validDateData);
-assert(resValidDate.isValid, 'Valid fromDate <= toDate passes validation');
+validData.passengers = [{
+  id: 'one',
+  passengerName: 'John Mensah',
+  destination: 'Bali, Indonesia',
+  fromDate: '2026-12-01',
+  toDate: '2026-12-10',
+  amount: '1250.00',
+}];
+assert(validateInvoiceData(validData).isValid, 'One complete passenger passes validation');
+assert(calculatePassengerTotal(validData.passengers) === 1250, 'Single passenger total matches its amount');
+assert(
+  validateInvoiceData({ ...validData, passengers: [{ ...validData.passengers[0], airline: '' }] }).isValid,
+  'Airline can be left blank'
+);
+
+const invalidEmailData = {
+  ...validData,
+  customer: { ...validData.customer, email: 'invalid-email' },
+};
+assert(
+  !validateInvoiceData(invalidEmailData).isValid && Boolean(validateInvoiceData(invalidEmailData).errors['customer.email']),
+  'Rejects invalid customer email'
+);
+
+// Test 1.4: Multiple passengers support shared and individual travel plans
+const threePassengerData = {
+  ...validData,
+  passengers: [
+    { id: 'one', passengerName: 'Passenger One', destination: 'Bali', fromDate: '2026-12-01', toDate: '2026-12-10' },
+    { id: 'two', passengerName: 'Passenger Two', destination: 'Bali', fromDate: '2026-12-01', toDate: '2026-12-10', amount: '249.95' },
+    { id: 'three', passengerName: 'Passenger Three', destination: 'Tokyo', fromDate: '2027-01-02', toDate: '2027-01-08', amount: '500.05' },
+  ],
+};
+threePassengerData.passengers[0].amount = '1000.10';
+assert(validateInvoiceData(threePassengerData).isValid, 'Three passengers with shared and individual travel details pass');
+assert(calculatePassengerTotal(threePassengerData.passengers) === 1750.1, 'Multiple passenger amounts total correctly to two decimal places');
+
+const invalidAmountData = {
+  ...validData,
+  passengers: [{ ...validData.passengers[0], amount: '-5' }],
+};
+assert(
+  !validateInvoiceData(invalidAmountData).isValid && Boolean(validateInvoiceData(invalidAmountData).errors['passengers.0.amount']),
+  'Rejects negative passenger amount'
+);
+assert(
+  !validateInvoiceData({ ...validData, passengers: [{ ...validData.passengers[0], amount: '12.345' }] }).isValid,
+  'Rejects passenger amounts with more than two decimal places'
+);
+assert(
+  !validateInvoiceData({ ...validData, passengers: [{ ...validData.passengers[0], amount: '' }] }).isValid,
+  'Requires passenger amount'
+);
 
 const invalidDateData = {
-  ...validDateData,
-  passenger: { passengerName: 'John Mensah', fromDate: '2026-12-15', toDate: '2026-12-05' }
+  ...validData,
+  passengers: [{
+    ...validData.passengers[0],
+    fromDate: '2026-12-15',
+    toDate: '2026-12-05',
+  }],
 };
-const resInvalidDate = validateInvoiceData(invalidDateData);
-assert(!resInvalidDate.isValid && resInvalidDate.errors['passenger.toDate'], 'Catches invalid date range (fromDate > toDate)');
-
-// Test 1.4: Particulars Validation
-const noParticularsData = { ...validDateData, particulars: [] };
-const resNoPart = validateInvoiceData(noParticularsData);
-assert(!resNoPart.isValid && resNoPart.errors['particulars'], 'Catches empty particulars array');
-
-const negativeAmountData = {
-  ...validDateData,
-  particulars: [{ id: '1', description: 'Tour', amount: '-50' }]
-};
-const resNeg = validateInvoiceData(negativeAmountData);
-assert(!resNeg.isValid && resNeg.errors['particulars.0.amount'], 'Catches negative particular amount');
-
-// Test 1.5: Optional Fields
-const optionalFieldsData = {
-  customer: { buyerName: 'Corporate Client', address: 'Airport City, Accra', taxId: '' }, // empty TIN allowed
-  invoice: { invoiceNumber: 'RA/INV-0002', invoiceDate: '2026-11-26', bookedBy: '', bookingDate: '', remarks: '' },
-  passenger: { passengerName: 'Kwame Nkrumah', travelRemarks: '', fromDate: '', toDate: '' },
-  particulars: [{ id: '1', description: 'Visa Consultation', amount: '500.00' }],
-  discount: { type: 'fixed', value: '' }
-};
-const resOptional = validateInvoiceData(optionalFieldsData);
-assert(resOptional.isValid, 'All optional fields left empty are valid');
-
-// Test 1.6: Discount Validation
-const discExceedSubtotal = {
-  ...validDateData,
-  particulars: [{ id: '1', description: 'Service', amount: '1000' }],
-  discount: { type: 'fixed', value: '1500' }
-};
-const resDiscExceed = validateInvoiceData(discExceedSubtotal);
-assert(!resDiscExceed.isValid && resDiscExceed.errors['discount'], 'Catches fixed discount exceeding subtotal');
-
-const discPctExceed = {
-  ...validDateData,
-  particulars: [{ id: '1', description: 'Service', amount: '1000' }],
-  discount: { type: 'percentage', value: '110' }
-};
-const resDiscPctExceed = validateInvoiceData(discPctExceed);
-assert(!resDiscPctExceed.isValid && resDiscPctExceed.errors['discount'], 'Catches percentage discount exceeding 100%');
+assert(
+  !validateInvoiceData(invalidDateData).isValid && Boolean(validateInvoiceData(invalidDateData).errors['passengers.0.toDate']),
+  'Rejects passenger date ranges where To Date precedes From Date'
+);
+assert(
+  !validateInvoiceData({ ...validData, passengers: [] }).isValid,
+  'Requires at least one passenger'
+);
 
 
 // -------------------------------------------------------------

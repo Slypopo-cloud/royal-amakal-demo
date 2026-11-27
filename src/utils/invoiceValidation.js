@@ -10,34 +10,34 @@ export const getInitialInvoiceData = (invoiceNumber = 'RA/INV-0001') => {
     customer: {
       buyerName: '',
       address: '',
-      taxId: '', // Optional customer TIN
+      email: '',
     },
     invoice: {
       invoiceNumber: invoiceNumber,
       invoiceDate: today,
       bookedBy: '',
-      bookingDate: '',
-      remarks: '',
     },
-    passenger: {
-      passengerName: '',
-      travelRemarks: '',
+    sharedTravel: {
+      destination: '',
       fromDate: '',
       toDate: '',
     },
-    particulars: [
+    passengers: [
       {
-        id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
-        description: 'Package',
+        id: createPassengerId(),
+        passengerName: '',
+        destination: '',
+        airline: '',
+        fromDate: '',
+        toDate: '',
         amount: '',
       },
     ],
-    discount: {
-      type: 'fixed', // 'fixed' | 'percentage'
-      value: '',
-    },
   };
 };
+
+export const createPassengerId = () =>
+  globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`;
 
 /**
  * Standard suggested service descriptions for dropdown or quick-fill
@@ -66,6 +66,11 @@ export const validateInvoiceData = (data) => {
   if (!data.customer?.address || !data.customer.address.trim()) {
     errors['customer.address'] = 'Customer Address is required.';
   }
+  if (!data.customer?.email || !data.customer.email.trim()) {
+    errors['customer.email'] = 'Customer Email Address is required.';
+  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.customer.email.trim())) {
+    errors['customer.email'] = 'Enter a valid Customer Email Address.';
+  }
 
   // Invoice & Booking validation
   if (!data.invoice?.invoiceNumber || !data.invoice.invoiceNumber.trim()) {
@@ -76,56 +81,36 @@ export const validateInvoiceData = (data) => {
   }
 
   // Passenger validation
-  if (!data.passenger?.passengerName || !data.passenger.passengerName.trim()) {
-    errors['passenger.passengerName'] = 'Passenger Name is required.';
-  }
-
-  // Date range validation if both are present
-  if (data.passenger?.fromDate && data.passenger?.toDate) {
-    if (new Date(data.passenger.fromDate) > new Date(data.passenger.toDate)) {
-      errors['passenger.toDate'] = 'To Date cannot be earlier than From Date.';
-    }
-  }
-
-  // Particulars validation
-  if (!data.particulars || data.particulars.length === 0) {
-    errors['particulars'] = 'At least one service particular is required.';
+  if (!Array.isArray(data.passengers) || data.passengers.length === 0) {
+    errors.passengers = 'At least one passenger is required.';
   } else {
-    data.particulars.forEach((item, index) => {
-      if (!item.description || !item.description.trim()) {
-        errors[`particulars.${index}.description`] = 'Service description is required.';
+    data.passengers.forEach((passenger, index) => {
+      if (!passenger.passengerName?.trim()) {
+        errors[`passengers.${index}.passengerName`] = `Passenger ${index + 1} Name is required.`;
       }
-      if (item.amount === '' || item.amount === null || item.amount === undefined) {
-        errors[`particulars.${index}.amount`] = 'Amount is required.';
-      } else {
-        const num = Number(item.amount);
-        if (isNaN(num)) {
-          errors[`particulars.${index}.amount`] = 'Amount must be a valid number.';
-        } else if (num < 0) {
-          errors[`particulars.${index}.amount`] = 'Amount cannot be negative.';
-        }
+      if (!passenger.destination?.trim()) {
+        errors[`passengers.${index}.destination`] = `Passenger ${index + 1} Destination is required.`;
+      }
+      if (!passenger.fromDate) {
+        errors[`passengers.${index}.fromDate`] = `Passenger ${index + 1} From Date is required.`;
+      }
+      if (!passenger.toDate) {
+        errors[`passengers.${index}.toDate`] = `Passenger ${index + 1} To Date is required.`;
+      } else if (passenger.fromDate && passenger.fromDate > passenger.toDate) {
+        errors[`passengers.${index}.toDate`] = `Passenger ${index + 1} To Date cannot be earlier than From Date.`;
+      }
+      const amountValue = String(passenger.amount ?? '').trim();
+      const numericAmount = Number(amountValue);
+      if (!amountValue) {
+        errors[`passengers.${index}.amount`] = `Passenger ${index + 1} Amount is required.`;
+      } else if (Number.isFinite(numericAmount) && numericAmount < 0) {
+        errors[`passengers.${index}.amount`] = `Passenger ${index + 1} Amount must be a non-negative monetary value.`;
+      } else if (!/^\d+(?:\.\d{1,2})?$/.test(amountValue)) {
+        errors[`passengers.${index}.amount`] = `Passenger ${index + 1} Amount must be a valid monetary value with up to 2 decimal places.`;
+      } else if (!Number.isFinite(numericAmount)) {
+        errors[`passengers.${index}.amount`] = `Passenger ${index + 1} Amount must be a finite monetary value.`;
       }
     });
-  }
-
-  // Discount validation
-  if (data.discount && data.discount.value !== '' && data.discount.value !== null) {
-    const discNum = parseFloat(data.discount.value);
-    if (isNaN(discNum)) {
-      errors['discount'] = 'Discount must be a valid number.';
-    } else if (discNum < 0) {
-      errors['discount'] = 'Discount cannot be negative.';
-    } else if (data.discount.type === 'percentage' && discNum > 100) {
-      errors['discount'] = 'Percentage discount cannot exceed 100%.';
-    } else if (data.discount.type === 'fixed') {
-      const grossSubtotal = data.particulars.reduce((sum, item) => {
-        const amt = parseFloat(item.amount);
-        return sum + (isNaN(amt) || amt < 0 ? 0 : amt);
-      }, 0);
-      if (discNum > grossSubtotal) {
-        errors['discount'] = `Fixed discount (GHS ${discNum}) cannot exceed subtotal (GHS ${grossSubtotal.toFixed(2)}).`;
-      }
-    }
   }
 
   return {
