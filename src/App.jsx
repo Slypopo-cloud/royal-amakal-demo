@@ -49,7 +49,7 @@ const getScenarioInvoice = (scenario, invoiceNumber) => {
     item5: [
       { passengerName: 'MR. KOFI ADOM', destination: 'Dubai, United Arab Emirates', airline: 'Emirates', fromDate: '2026-12-10', toDate: '2026-12-17', amount: '5200.00' },
       { passengerName: 'ASSOCIATE 1', destination: 'Dubai, United Arab Emirates', airline: 'Qatar Airways', fromDate: '2026-12-10', toDate: '2026-12-17', amount: '3100.00' },
-      { passengerName: 'ASSOCIATE 2', destination: 'Abu Dhabi, United Arab Emirates', airline: '', fromDate: '2026-12-11', toDate: '2026-12-17', amount: '850.00' },
+      { passengerName: 'ASSOCIATE 2', destination: 'Abu Dhabi, United Arab Emirates', airline: 'Etihad Airways', fromDate: '2026-12-11', toDate: '2026-12-17', amount: '850.00' },
       { passengerName: 'ASSOCIATE 3', destination: 'Dubai, United Arab Emirates', airline: 'Emirates', fromDate: '2026-12-10', toDate: '2026-12-17', amount: '650.00' },
       { passengerName: 'ASSOCIATE 4', destination: 'Dubai, United Arab Emirates', airline: 'Qatar Airways', fromDate: '2026-12-10', toDate: '2026-12-17', amount: '450.00' },
     ],
@@ -67,7 +67,7 @@ const getScenarioInvoice = (scenario, invoiceNumber) => {
       fromDate: '2026-12-01',
       toDate: '2026-12-15',
       amount: '2300.00',
-      airline: '',
+      airline: 'Emirates',
     }],
   };
   const passenger = scenarioPassengers[scenario]?.[0];

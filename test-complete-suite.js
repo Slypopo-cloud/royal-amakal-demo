@@ -30,7 +30,7 @@ const initial = getInitialInvoiceData('RA/INV-0001');
 assert(initial.invoice.invoiceNumber === 'RA/INV-0001', 'Initial invoice number matches RA/INV-0001');
 assert(Boolean(initial.invoice.invoiceDate), 'Initial invoiceDate defaults to today');
 assert(initial.passengers.length === 1, 'Initial state has one passenger');
-assert(initial.passengers[0].airline === '', 'Passenger airline defaults to optional empty text');
+assert(initial.passengers[0].airline === '', 'Passenger airline starts blank and requires entry');
 assert(!('sharedTravel' in initial), 'Initial invoice state has no shared travel details');
 assert(!('bookingDate' in initial.invoice) && !('remarks' in initial.invoice), 'Booking Date and Remarks are absent from invoice data');
 assert(!('particulars' in initial) && !('discount' in initial), 'Removed financial controls are not part of invoice state');
@@ -43,6 +43,7 @@ assert(Boolean(resEmpty.errors['customer.address']), 'Errors on missing address'
 assert(Boolean(resEmpty.errors['customer.email']), 'Errors on missing customer email');
 assert(Boolean(resEmpty.errors['passengers.0.passengerName']), 'Errors on missing passengerName');
 assert(Boolean(resEmpty.errors['passengers.0.destination']), 'Errors on missing passenger destination');
+assert(Boolean(resEmpty.errors['passengers.0.airline']), 'Errors on missing passenger airline');
 
 // Test 1.3: One passenger and email validation
 const validData = getInitialInvoiceData('RA/INV-0001');
@@ -55,6 +56,7 @@ validData.passengers = [{
   id: 'one',
   passengerName: 'John Mensah',
   destination: 'Bali, Indonesia',
+  airline: 'Emirates',
   fromDate: '2026-12-01',
   toDate: '2026-12-10',
   amount: '1250.00',
@@ -62,8 +64,8 @@ validData.passengers = [{
 assert(validateInvoiceData(validData).isValid, 'One complete passenger passes validation');
 assert(calculatePassengerTotal(validData.passengers) === 1250, 'Single passenger total matches its amount');
 assert(
-  validateInvoiceData({ ...validData, passengers: [{ ...validData.passengers[0], airline: '' }] }).isValid,
-  'Airline can be left blank'
+  !validateInvoiceData({ ...validData, passengers: [{ ...validData.passengers[0], airline: '' }] }).isValid,
+  'Airline is required for every passenger'
 );
 
 const invalidEmailData = {
@@ -79,14 +81,26 @@ assert(
 const threePassengerData = {
   ...validData,
   passengers: [
-    { id: 'one', passengerName: 'Passenger One', destination: 'Bali', fromDate: '2026-12-01', toDate: '2026-12-10' },
-    { id: 'two', passengerName: 'Passenger Two', destination: 'Paris', fromDate: '2026-12-12', toDate: '2026-12-19', amount: '249.95' },
-    { id: 'three', passengerName: 'Passenger Three', destination: 'Tokyo', fromDate: '2027-01-02', toDate: '2027-01-08', amount: '500.05' },
+    { id: 'one', passengerName: 'Passenger One', destination: 'Bali', airline: 'Emirates', fromDate: '2026-12-01', toDate: '2026-12-10' },
+    { id: 'two', passengerName: 'Passenger Two', destination: 'Paris', airline: 'Air France', fromDate: '2026-12-12', toDate: '2026-12-19', amount: '249.95' },
+    { id: 'three', passengerName: 'Passenger Three', destination: 'Tokyo', airline: 'Japan Airlines', fromDate: '2027-01-02', toDate: '2027-01-08', amount: '500.05' },
   ],
 };
 threePassengerData.passengers[0].amount = '1000.10';
 assert(validateInvoiceData(threePassengerData).isValid, 'Three passengers with individual travel details pass');
 assert(calculatePassengerTotal(threePassengerData.passengers) === 1750.1, 'Multiple passenger amounts total correctly to two decimal places');
+const missingSecondAirline = {
+  ...threePassengerData,
+  passengers: threePassengerData.passengers.map((passenger, index) => (
+    index === 1 ? { ...passenger, airline: '  ' } : passenger
+  )),
+};
+const missingSecondAirlineValidation = validateInvoiceData(missingSecondAirline);
+assert(
+  !missingSecondAirlineValidation.isValid
+    && missingSecondAirlineValidation.errors['passengers.1.airline'] === 'Passenger 2 Airline is required.',
+  'Identifies missing airline on the correct passenger'
+);
 
 const invalidAmountData = {
   ...validData,

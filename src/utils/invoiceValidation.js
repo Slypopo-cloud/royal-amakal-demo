@@ -86,6 +86,9 @@ export const validateInvoiceData = (data) => {
       if (!passenger.destination?.trim()) {
         errors[`passengers.${index}.destination`] = `Passenger ${index + 1} Destination is required.`;
       }
+      if (!passenger.airline?.trim()) {
+        errors[`passengers.${index}.airline`] = `Passenger ${index + 1} Airline is required.`;
+      }
       if (!passenger.fromDate) {
         errors[`passengers.${index}.fromDate`] = `Passenger ${index + 1} From Date is required.`;
       }

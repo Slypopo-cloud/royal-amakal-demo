@@ -52,11 +52,13 @@ export const PassengerSection = ({
                 error={errors[`passengers.${index}.destination`]}
               />
               <FormInput
-                label="Airline (Optional)"
+                label="Airline"
                 name={`passenger-${passenger.id}-airline`}
                 value={passenger.airline || ''}
                 onChange={(e) => onChangePassenger(index, 'airline', e.target.value)}
                 placeholder="e.g. Emirates"
+                required
+                error={errors[`passengers.${index}.airline`]}
               />
             </div>
             <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
